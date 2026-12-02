@@ -1,0 +1,32 @@
+{
+  "name": "traceai-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TraceAI — AI-Powered Application Observability & Root Cause Analysis Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,dashboard -c cyan,magenta \"npm run dev -w @traceai/api\" \"npm run dev -w @traceai/dashboard\"",
+    "dev:api": "npm run dev -w @traceai/api",
+    "dev:dashboard": "npm run dev -w @traceai/dashboard",
+    "build": "npm run build -w @traceai/shared && npm run build -w @traceai/api && npm run build -w @traceai/dashboard",
+    "typecheck": "npm run typecheck -w @traceai/shared && npm run typecheck -w @traceai/api && npm run typecheck -w @traceai/dashboard",
+    "test": "npm run test -w @traceai/shared && npm run test -w @traceai/api",
+    "db:generate": "npm run db:generate -w @traceai/api",
+    "db:migrate": "npm run db:migrate -w @traceai/api",
+    "db:push": "npm run db:push -w @traceai/api",
+    "docker:up": "docker compose up -d postgres redis",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
+
