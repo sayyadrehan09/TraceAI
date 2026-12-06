@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: traceai-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-traceai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-traceai_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-traceai}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - traceai_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-traceai} -d ${POSTGRES_DB:-traceai}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: traceai-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - traceai_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    container_name: traceai-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 4000
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-traceai}:${POSTGRES_PASSWORD:-traceai_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-traceai}?schema=public
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "${PORT:-4000}:4000"
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.dashboard
+      args:
+        VITE_API_URL: http://localhost:${PORT:-4000}
+        VITE_WS_URL: http://localhost:${PORT:-4000}
+    container_name: traceai-dashboard
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+
+volumes:
+  traceai_postgres_data:
+  traceai_redis_data:
+
